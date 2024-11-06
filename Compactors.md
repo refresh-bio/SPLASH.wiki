@@ -1,6 +1,7 @@
 Compactors is a new statistical approach to local seed-based assembly. It comes as a part of SPLASH package and was particularly suited to assemble regions divere across across samples (see figure below). However, it can be used as an independent assembler on any types of seeds provided by the user.
 
-![compactors-idea-v2](https://github.com/refresh-bio/R-SPLASH/assets/14868954/a5cbd383-70c5-465f-9e91-958f1b000573)
+
+![compactors-idea-v2](https://github.com/user-attachments/assets/5f45d83b-ee49-4611-8d24-77ed4cfb3ab6)
 
 
 ## Installation
