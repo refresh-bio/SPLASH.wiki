@@ -15,7 +15,6 @@
 	4. [Tuning statistics computation](./Configuration#Tuning-statistics-computation)
 	5. [Technical and performance-related](./Configuration#Technical-and-performance-related)
 	6. [10x or visium processing](./Configuration#10x-or-visium-processing)
-<!--	7. [Postprocessing](./Configuration#postprocessing) -->
 4. [Input and output](./Input-and-output)
 	1. [Input format](./Input-and-output#input-format)
 	2. [Understanding the output](./Input-and-output#Understanding-the-output)
@@ -34,3 +33,4 @@
 	7. [Formatting the output](./lookup_table#formatting-the-output)
 	8. [Canonical k-mers](./lookup_table#canonical-k-mers)
 6. [Applications and results interpretation](./Results-interpretation)
+7. [Postprocessing](./SPLASH-postprocessing)
