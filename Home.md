@@ -1,7 +1,7 @@
 # SPLASH
 
 SPLASH is an unsupervised and reference-free unifying framework to discover **sample**-dependent **sequence** variation through statistical analysis of k-mer composition in both DNA and RNA sequence. 
-Under this framework, both **Sample** (could be a cell barcode, a bulk RNA-seq sample, or DNA-seq sample) and **Sequence** (could be RNA, DNA, or protein) are general. 
+Under this framework, both **Sample** (could be a cell barcode, a bulk RNA-seq sample, or DNA-seq sample) and **Sequence** (could be RNA or DNA) are general. 
 
 
 SPLASH leverages the unifying framework that detecting sample-regulated sequence variation, such as alternative splicing, RNA editing, gene fusions, V(D)J, transposable element mobilization, allele-specific splicing, genetic variation in a population, and many other regulated processes on DNA and RNA can be characterized by signature k-mers, without requiring a reference (Chaung et al. 2023, Cell). 
