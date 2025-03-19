@@ -27,6 +27,8 @@ TGATGATGATGA
 TGATGATGATGA
 >h8-poly
 AAAAAAAACCCC
+>h9
+CGACTGCGACGG
 ```
 ,
 `2.fa`:
@@ -106,7 +108,7 @@ Output:
 
 It also provides additional configuration:
  - `--input_fmt <format>`  - input format, one of: `fasta`, `extendors`, `compactors` (default: fasta)
- - `--report_fmt <string>` - format of the detailed report, one of: plain (base format), ids (just ids), empty (do not report, useful when stats enabled with stats_fmt) (default: plain)
+ - `--report_fmt <string>` - format of the detailed report, one of: plain (verbose format), concise (default), ids (just ids), empty (do not report, useful when stats enabled with stats_fmt) (default: concise)
  - `--stats_fmt <string>`  - for each query report stats (#k-mers per category) one of: empty (don't print stats) or with_stats (print stats) (default: empty)
  - `--output_fmt <string>` - output format, one of: txt (one line for each query), extendors (only for extendors input, adds additional columns to the extendors file), compactors (only for compactors input, adds additional columns to the compactors file) (default: txt)
  - `--kmer_skip <int>`     - for each query the next queried k-mer start on position <kmer_skip> + 1
@@ -126,12 +128,12 @@ TGATGATGATGA
 that we want to use to perform queries.
 To do this one may use the following command:
 ```
-./lookup_table query 4.fa lookup.slt o.txt
+./lookup_table query --report_fmt plain 4.fa lookup.slt o.txt
 ```
-The resulting file `out.txt`:
+The resulting file `o.txt`:
 ```
-N, N, 1: ("1.fa","h1-cat_1"), U, U, U, U, U, U, U, U, U, U, U, U, 1: ("2.fa","h1-cat_1")
-2: ("1.fa",2)
+N, N, 1: ("1.fa", "h1-cat_1"), U, U, U, U, U, U, U, U, U, U, U, U, 1: ("2.fa", "h1-cat_1")
+2: ("1.fa", 2)
 P, U, U, U, U, 3: ["1.fa": ["h4-cat_3"], "2.fa": ["h5-cat_3"]]
 4
 ```
@@ -145,7 +147,7 @@ Categories of k-mers are defined as as below:
  
 For each k-mer we report its state using the following convention:
  - `1: ("<file_path>","<header>")` - k-mer is in category 1 and its file and header is reported
- - `2: ("<file_path>",<cnt>)` - k-mer is in category 2 and its file and count is reported
+ - `2: ("<file_path>", <cnt>)` - k-mer is in category 2 and its file and count is reported
  - `3: ["<file_1>": ["<header_in_file1>"], "<file_2>": ["header_in_file2"], ...]` - k-mer is in category 3 and for each file it occurs only once report the file and header
  - `4` - k-mer is in category 4
  - `U` - unknown, means that a given k-mers was not observed in any of the references used to build an index
@@ -153,6 +155,36 @@ For each k-mer we report its state using the following convention:
  - `N` - means this k-mer contains at least one non-ACGT symbol, note that a single `N` in a query sequence may produce up to `k` invalid k-mers
  
 The states are comma separated. The number of states per each sequence is len(sequence) - k + 1.
+
+Note that in the above example `--report_fmt plain` was used.
+This is because its easier to explain the results for this format, but in practice the output in this mode is verbose (because very often consecutive k-mers have the exact same category).
+By default `concise` report format is used.
+So if query is like below:
+```
+./lookup_table query 4.fa lookup.slt o2.txt
+```
+The resulting `o2.txt` file is:
+```
+1:<2:1>:"h1-cat_1", 1:<15:1>:"h1-cat_1"
+2:<0:1>:"1.fa"
+3:<5:1>:["h4-cat_3", "h5-cat_3"]
+4:<0:1>
+```
+In this format only categories `1`, `2`, `3`, and `4` are reported (`U`, `P`, and `N` are skipped).
+Each category is reported as:
+```
+CAT:<POS_IN_QUERY:NUM_KMERS>:DETAILS
+```
+`CAT` is one of `1`, `2`, `3`, `4`.
+
+`POS_IN_QUERY` is a 0-based position in a query where a series of consecutive `NUM_KMERS` k-mers with the same category (`CAT`) and the same metadata (`DETAILS`) starts.
+
+`DETAILS` depends on category (`CAT`) as follows:
+ 1. If `CAT = 1` the `DETAILS` is a `"<header>"`,
+ 2. If `CAT = 2` the `DETAILS` is a `"<file_path>"`,
+ 3. If `CAT = 3` the `DETAILS` is list of `"<header>"`s,
+ 4. If `CAT = 4` the `DETAILS` is empty.
+
 
 ## Extension
 
@@ -185,8 +217,10 @@ If there is `(` character in the header The parentheses method is used in the op
 ### The parentheses method (like in GRCh38_latest_rna.fna)
  1. If there is only one `(something)` in the header this is a gene name
  2. In the opposite case
-  2a. If there is a `transcript variant` in the header I remove the line starting with this text (`transcript variant`) to the end <- because for some headers there were `()` after transcript variant which I believe are not gene names
-  2b. I read the content of the last `(something)` in the (optionally trimmed in 2a) line and this is a gene name
+
+    2a. If there is a `transcript variant` in the header I remove the line starting with this text (`transcript variant`) to the end <- because for some headers there were `()` after transcript variant which I believe are not gene names
+
+    2b. I read the content of the last `(something)` in the (optionally trimmed in 2a) line and this is a gene name
 ### The dot/dash method (like in CAT_liftoff_genes.fa)
  1. Split the header by whitespace and take the first **part** for the next steps.
  2. If there is `.` in the **part** the gene name is everything from the beginning to the `.`
@@ -203,17 +237,19 @@ Please feel free to post issues in that matter.
 Let's say we want to extend the previous example of a transcriptome file.
 Let's assume we have a file `genes.fa` with content
 ```
->gene (ABC), mRNA
+>AB_0000001.1 artificial gene name (AGN), mRNA
 ACGTTTACGACGT
->gene (ABC), variant 1, mRNA
+>AB_0000002.1 artificial gene name (AGN), variant 1, mRNA
 ACGTTTACGACGC
->gene(ABD), variant 2, mRNA
-ACGACTGCGACG
->gene(ABD), variant 3, mRNA
+>AB_0000003.1 other artificial gene name (OAGN), variant 2, mRNA
+ACGACTGCGACGG
+>AB_0000003.1 other artificial gene name (OAGN), variant 3, mRNA
 ACACACACACAC
->gene(AAAC), variant 1, mRNA
+>AB_0000004.1 other artificial gene name (OAGN), variant 4, mRNA
+ACGACTGCGACGT
+>AB_0000005.1 yet other artificial gene name (YOAGN), variant 1, mRNA
 ACACACACACAC
->gene(AAAC), variant 2, mRNA
+>AB_0000006.1 yet other artificial gene name (YOAGN), variant 2, mRNA
 ACACACACACAC
 ```
 And we have a file `transcriptomes.txt` with the following content:
@@ -226,17 +262,17 @@ We use the following command to build a lookup table:
 ```
 And then query the transcriptome file itself:
 ```
-./lookup_table query genes.fa lookup.slt o.txt
+./lookup_table query --report_fmt plain genes.fa lookup.slt o.txt
 ```
 The content of `o.txt` will be:
 ```
-3: ["genes.fa": ["ABC"]], 1: ("genes.fa", "gene (ABC), mRNA")
-3: ["genes.fa": ["ABC"]], 1: ("genes.fa", "gene (ABC), variant 1, mRNA")
-3: ["1.fa": ["h4-cat_3"], "2.fa": ["h5-cat_3"], "genes.fa": ["gene(ABD), variant 2, mRNA"]]
-3: ["genes.fa": ["AAAC", "gene(ABD), variant 3, mRNA"]]
-3: ["genes.fa": ["AAAC", "gene(ABD), variant 3, mRNA"]]
-3: ["genes.fa": ["AAAC", "gene(ABD), variant 3, mRNA"]]
-
+1: ("genes.fa", "AGN"), 1: ("genes.fa", "AB_0000001.1")
+1: ("genes.fa", "AGN"), 1: ("genes.fa", "AB_0000002.1")
+3: ["1.fa": ["h4-cat_3"], "2.fa": ["h5-cat_3"], "genes.fa": ["OAGN"]], 3: ["1.fa": ["h9"], "genes.fa": ["AB_0000003.1"]]
+2: ("genes.fa", 3)
+3: ["1.fa": ["h4-cat_3"], "2.fa": ["h5-cat_3"], "genes.fa": ["OAGN"]], 1: ("genes.fa", "AB_0000004.1")
+2: ("genes.fa", 3)
+2: ("genes.fa", 3)
 ```
 ## Supported input formats for a query
 In the above example, the fasta file was used for the query, but one may also use compactors (`--input_fmt compactors`) file or main SPLASH output file `result.after_correction.scores.tsv` (`--input_fmt extendors`).
@@ -249,7 +285,7 @@ The result of a query may be extended using `--stats_fmt with_stats`.
 In this case for each query after the standard result there will also be a summary of k-mers to category assignments.
 The format is: `<categor>: <number of k-mers in query in this category>`
 For example when the query is:
-`../bin/lookup_table query --stats_fmt with_stats 4.fa lookup.slt o.txt`
+`../bin/lookup_table query --report_fmt plain --stats_fmt with_stats 4.fa lookup.slt o.txt`
 The output is:
 ```
 N, N, 1: ("1.fa", "h1-cat_1"), U, U, U, U, U, U, U, U, U, U, U, U, 1: ("2.fa", "h1-cat_1")	1: 2, 2: 0, 3: 0, 4: 0, U: 12, P: 0, N: 2
@@ -269,7 +305,7 @@ For each `most_freq_target_<i>` column there will be a new column `most_freq_ext
 
 ### Output in COMPACTORS TSV format
 When the input format is `compactors` it is possible to set `--output_fmt compactors`. In this case additional columns are added. 
- - `query_res` if `report_fmt` is `plain` or `ids` 
+ - `query_res` if `report_fmt` is `plain`, `ids`, or `concise`
  - `query_stats` if `stats_fmt` is `with_stats`
 
 **Warning**: If both (`report_fmt` and `stats_fmt`) are `empty` the output will be exactly the same as input file.
@@ -285,7 +321,7 @@ AGGACAGCAATGGTTGTGATGATGATG	1.6011e-22	0.234194	1	2116	48	275	1.31055	0	6.14272	
 ```
 We can run the following command:
 ```
-./lookup_table query --input_fmt extendors --output_fmt extendors --stats_fmt with_stats result.after_correction.scores.tsv lookup.slt result.after_correction.scores.queried.tsv 
+./lookup_table query --input_fmt extendors --output_fmt extendors  --report_fmt plain --stats_fmt with_stats result.after_correction.scores.tsv lookup.slt result.after_correction.scores.queried.tsv 
 ```
  - `--input_fmt extendors` says that the input is in SPLASH output format
  - `--output_fmt extendors` says that we want this same file with additional columns as the output
@@ -301,7 +337,7 @@ AGGACAGCAATGGTTGTGATGATGATG	1.6011e-22	0.234194	1	2116	48	275	1.31055	0	6.14272	
 ```
 If we don't define `--output_fmt extendors` i.e. we use:
 ```
-./lookup_table query --input_fmt extendors --stats_fmt with_stats result.after_correction.scores.tsv lookup.slt result.after_correction.scores.queried.txt 
+./lookup_table query --input_fmt extendors  --report_fmt plain --stats_fmt with_stats result.after_correction.scores.tsv lookup.slt result.after_correction.scores.queried.txt 
 ```
 we will have each result for extendor (anchor+target) as a separate line:
 ```
@@ -331,7 +367,7 @@ AAAAACAAGACTGGGGCTGCTCCCATC     AAAATGATGATGATGACTGCTCCCATCATTGATGATGATGATGAGGCT
 ```
 We can run the following command:
 ```
-./lookup_table query --input_fmt compactors --output_fmt compactors --stats_fmt with_stats compactors.out.tsv lookup.slt compactors.queried.tsv
+./lookup_table query --input_fmt compactors --output_fmt compactors  --report_fmt plain --stats_fmt with_stats compactors.out.tsv lookup.slt compactors.queried.tsv
 ```
  - `--input_fmt compactors` says that the input is in COMPACTORS output format
  - `--output_fmt compactors` says that we want this same file with additional columns as the output
@@ -350,7 +386,7 @@ AAAAACAAGACTGGGGCTGCTCCCATC     AAAATGATGATGATGACTGCTCCCATCATTGATGATGATGATGAGGCT
 ```
 If we don't define `--output_fmt compactors` i.e. we use:
 ```
-./lookup_table query --input_fmt compactors --stats_fmt with_stats compactors.out.tsv lookup.slt compactors.queried.txt
+./lookup_table query --input_fmt compactors  --report_fmt plain --stats_fmt with_stats compactors.out.tsv lookup.slt compactors.queried.txt
 ```
 we will have each result for compactor as a separate line:
 ```
