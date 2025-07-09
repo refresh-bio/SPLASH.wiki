@@ -38,5 +38,6 @@
 	6. [Supported input formats for a query](./lookup_table#supported-input-formats-for-a-query)
 	7. [Formatting the output](./lookup_table#formatting-the-output)
 	8. [Canonical k-mers](./lookup_table#canonical-k-mers)
-8. [Applications and results interpretation](./Results-interpretation)
-9. [Postprocessing](./SPLASH-postprocessing)
+8. [GLM-based supervised test](./GLM_supervised)
+9. [Applications and results interpretation](./Results-interpretation)
+10. [Postprocessing](./SPLASH-postprocessing)
