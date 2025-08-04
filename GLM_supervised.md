@@ -1,3 +1,22 @@
+## How to run it
+The Tu run GLM supervised test flag should be used as follows: `--supervised_test_samplesheet`.
+Here is the simple snippet with an example of how to run it for 10X data:\
+```
+git clone --recurse-submodules https://github.com/refresh-bio/SPLASH/
+cd SPLASH
+make -j
+cd example
+./download_10X.py
+../bin/splash --technology 10x --supervised_test_samplesheet test_data_cell_barcode_samplesheet_GLM_supervised_test.tsv input-10X.txt
+```
+If compilation is not feasible, the above may be replaced with using a precompiled release (but the download link should be adjusted to the appropriate platform and version, check [releases](https://github.com/refresh-bio/SPLASH/releases)):
+```
+wget https://github.com/refresh-bio/SPLASH/releases/download/v2.11.6/splash-2.11.6.linux.x64.tar.gz
+tar -xvf splash-2.11.6.linux.x64.tar.gz
+cd example
+./download_10X.py
+../splash --technology 10x --supervised_test_samplesheet test_data_cell_barcode_samplesheet_GLM_supervised_test.tsv input-10X.txt
+```
 ## metadata file format:
 ### non-10x data:
 The only requirement for metadata file is that the first column and second columns must be for sample names and the assigned class/group/category/celltype to each sample. Also, the first row must be column names (column names can be anything). The two columns are subsequently renamed as "sample_name" and "group" in the script. Below is an example metadata file:
