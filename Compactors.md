@@ -23,7 +23,7 @@ compactors fastq.list anchors.tsv compactors.tsv --epsilon 0.01 --beta 1 --lower
 ```
 
 ### More extensions
-The stringency of compactors' extension can be loosened by decreasing specificity requirement `--min_extender_specificity`. Additionally, the algorithm by default considers only the last k-mer as a potential extender. However, k-mers preceding it can be also considered by redefining `--num_extenders` and `--extenders_shift` parameters at the cost of increased computational time. The procedure operates from the end of a compactor and stops at the first extender fulfilling the requirement. In the following example, the 27-mers at shifts 0, 5, and 10 nucleotides from the current compactors' end are checked for the specificity criterion (which has been also loosened slightly).
+The stringency of compactors' extension can be loosened by decreasing specificity requirement `--min_extender_specificity`. Additionally, the algorithm by default considers only the last k-mer as a potential extender. However, k-mers preceding it can be also considered by redefining `--num_extenders` and `--extenders_shift` parameters at the cost of increased computational time. The procedure goes backwards from the end of a compactor testing `num_extenders` k-mers with `extenders_shift` interval (in bases), stopping at the first extender meeting the `min_extender_specificity` condition. If no such k-mer is found, the comapctor is terminated. In the following example, the 27-mers at shifts 0, 5, and 10 nucleotides from the current compactors' end are checked for the specificity criterion (which has been also loosened slightly).
 ```
 compactors fastq.list anchors.tsv compactors.tsv --min_extender_specificity 0.8 --num_extenders 3 --extenders_shift 5
 ```
@@ -58,8 +58,8 @@ Options:
 * `--no_extension` - disable recursive extension (default: enabled)
 * `--max_length <int>` - maximum compactor length in bases (used only with recursion; default: 2000)
 * `--min_extender_specificity <real>` - minimum extender specificity for current anchor to allow extensions (default: 0.9)
-* `--num_extenders <int>` - number of extender candidates to be verified starting from the very end of the compactor (default: 1)
-* `--extenders_shift <int>` - shift in bases between extender candidates to be verified (default: 1)
+* `--num_extenders <int>` - number of k-mers from the compactor's end (going backwards with step size `--extenders_shift`) tested as extender candidates (default: 1)
+* `--extenders_shift <int>` - distance (in nucleotides) between successive candidate extenders (the terminal k-mer is assumed to be placed at position 0; default: 1)
 * `--max_anchor_compactors <int>` - maximum number of compactors that can originate from an anchor (default: 1000)
 * `--max_child_compactors <int>` - maximum number of child compactors produced at each extension step (default: 20)
 * `--extend_all` - if multiple compactors for a given anchor end with same extender, all are extended (default: off)
